@@ -77,6 +77,14 @@ def get_all_garage_doors_status(api_key, base_url):
     return response.json()
 
 
+def is_device_healthy(base_url):
+    try:
+        response = requests.get(f'{base_url}/health', timeout=Time.FIVE_SECONDS)
+    except Exception:
+        return False
+    return response.status_code == 200
+
+
 def get_thermostat_status(api_key, base_url):
     header = {'X-API-Key': api_key}
     try:

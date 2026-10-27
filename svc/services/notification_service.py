@@ -38,6 +38,17 @@ def notify_garage_alert(device_id, garage_id, door_name, duration):
     notify_household_for_device(device_id, __build_garage_payload(garage_id, door_name))
 
 
+def notify_device_availability(device_id, device_name, is_online):
+    with DeviceAlertStateRepository() as database:
+        last_notified = database.get_last_notified(device_id, __AVAILABILITY_KEY)
+        if is_online and last_notified != __OFFLINE:
+            return
+        if not is_online and last_notified == __OFFLINE:
+            return
+        database.upsert_last_notified(device_id, __AVAILABILITY_KEY, __ONLINE if is_online else __OFFLINE)
+    notify_household_for_device(device_id, __build_availability_payload(device_id, device_name, is_online))
+
+
 def __build_sump_payload(alert_level):
     if alert_level == __SUMP_CRITICAL_LEVEL:
         return {'title': 'Sump Pump Alert', 'body': 'Critical water level detected in the sump pit.', 'tag': __SUMP_ALERT_TAG, 'data': {'warningLevel': alert_level}}
@@ -48,8 +59,18 @@ def __build_garage_payload(garage_id, door_name):
     return {'title': 'Garage Door Alert', 'body': f'{door_name} has been open longer than the alert time.', 'tag': f'{__GARAGE_ALERT_TAG}-{garage_id}', 'data': {'garageId': garage_id}}
 
 
+def __build_availability_payload(device_id, device_name, is_online):
+    if is_online:
+        return {'title': f'{device_name} Back Online', 'body': f'{device_name} is reporting again.', 'tag': f'{__AVAILABILITY_TAG}-{device_id}', 'data': {'deviceId': device_id}}
+    return {'title': f'{device_name} Offline', 'body': f'{device_name} has stopped reporting.', 'tag': f'{__AVAILABILITY_TAG}-{device_id}', 'data': {'deviceId': device_id}}
+
+
 __SUMP_ALERT_TAG = 'sump-alert'
 __SUMP_ALERT_KEY = 'sump:level'
 __SUMP_WARNING_LEVEL = 2
 __SUMP_CRITICAL_LEVEL = 3
 __GARAGE_ALERT_TAG = 'garage-alert'
+__AVAILABILITY_TAG = 'device-availability'
+__AVAILABILITY_KEY = 'availability'
+__ONLINE = 'online'
+__OFFLINE = 'offline'

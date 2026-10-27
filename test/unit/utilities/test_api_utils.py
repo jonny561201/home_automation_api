@@ -10,7 +10,7 @@ from svc.utilities.api_utils import (get_city_coordinates, set_light_groups, set
                                      get_forecast_by_coords, get_extended_forecast_by_coords, exchange_auth0_code,
                                      create_auth0_user, assign_auth0_roles, send_auth0_password_reset,
                                      register_home_automation_device, get_census_reverse_geocode,
-                                     stream_garage_door_events, get_thermostat_status, get_unregistered_lights,
+                                     stream_garage_door_events, get_thermostat_status, get_unregistered_lights, is_device_healthy,
                                      assign_light_group)
 
 
@@ -713,3 +713,30 @@ class TestGetThermostatStatus:
 
         with pytest.raises(BadRequest):
             get_thermostat_status(self.API_KEY, self.BASE_URL)
+
+
+@patch('svc.utilities.api_utils.requests')
+class TestIsDeviceHealthy:
+    BASE_URL = 'http://1.1.1.1:5003'
+
+    def test_is_device_healthy__should_call_health_endpoint_with_timeout(self, mock_requests):
+        mock_requests.get.return_value.status_code = 200
+
+        is_device_healthy(self.BASE_URL)
+
+        mock_requests.get.assert_called_with(f'{self.BASE_URL}/health', timeout=5)
+
+    def test_is_device_healthy__should_return_true_when_device_responds_ok(self, mock_requests):
+        mock_requests.get.return_value.status_code = 200
+
+        assert is_device_healthy(self.BASE_URL) is True
+
+    def test_is_device_healthy__should_return_false_when_device_returns_error(self, mock_requests):
+        mock_requests.get.return_value.status_code = 500
+
+        assert is_device_healthy(self.BASE_URL) is False
+
+    def test_is_device_healthy__should_return_false_when_device_unreachable(self, mock_requests):
+        mock_requests.get.side_effect = ConnectTimeout()
+
+        assert is_device_healthy(self.BASE_URL) is False

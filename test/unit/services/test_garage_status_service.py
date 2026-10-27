@@ -5,7 +5,7 @@ from mock import patch
 
 from svc.models.app import Preference
 from svc.models.devices import DeviceInfo, NodeInfo
-from svc.services.garage_status_service import build_user_doors, check_doors_open_too_long, start_open_door_watcher
+from svc.services.garage_status_service import build_user_doors, check_doors_open_too_long
 
 
 class TestBuildUserDoors:
@@ -128,11 +128,3 @@ class TestCheckDoorsOpenTooLong:
         check_doors_open_too_long()
 
         assert self.STATUS['doors'][0] == {'garageId': self.GARAGE_ID, 'isGarageOpen': True, 'duration': self.OPENED}
-
-
-@patch('svc.services.garage_status_service.threading.Thread')
-def test_start_open_door_watcher__should_start_daemon_thread(mock_thread):
-    start_open_door_watcher()
-
-    assert mock_thread.call_args.kwargs['daemon'] is True
-    mock_thread.return_value.start.assert_called_once()

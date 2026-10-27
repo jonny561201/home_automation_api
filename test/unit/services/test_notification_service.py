@@ -2,7 +2,7 @@ from datetime import datetime
 
 from mock import MagicMock, patch
 
-from svc.services.notification_service import notify_garage_alert, notify_household_for_device, notify_sump_alert
+from svc.services.notification_service import notify_garage_alert, notify_household_for_device, notify_sump_alert, notify_device_availability
 
 
 @patch('svc.services.notification_service.send_push_to_subscriptions')
@@ -155,3 +155,52 @@ class TestNotifyGarageAlert:
 
         expected = {'title': 'Garage Door Alert', 'body': f'{self.DOOR_NAME} has been open longer than the alert time.', 'tag': f'garage-alert-{self.GARAGE_ID}', 'data': {'garageId': self.GARAGE_ID}}
         mock_notify.assert_called_with(self.DEVICE_ID, expected)
+
+
+@patch('svc.services.notification_service.notify_household_for_device')
+@patch('svc.services.notification_service.DeviceAlertStateRepository')
+class TestNotifyDeviceAvailability:
+    DEVICE_ID = 'device-1234'
+    DEVICE_NAME = 'Thermostat'
+    ALERT_KEY = 'availability'
+
+    def test_notify_device_availability__should_send_offline_alert_when_device_goes_offline(self, mock_repo, mock_notify):
+        mock_repo.return_value.__enter__.return_value.get_last_notified.return_value = None
+
+        notify_device_availability(self.DEVICE_ID, self.DEVICE_NAME, False)
+
+        mock_repo.return_value.__enter__.return_value.upsert_last_notified.assert_called_with(self.DEVICE_ID, self.ALERT_KEY, 'offline')
+        expected = {'title': 'Thermostat Offline', 'body': 'Thermostat has stopped reporting.', 'tag': f'device-availability-{self.DEVICE_ID}', 'data': {'deviceId': self.DEVICE_ID}}
+        mock_notify.assert_called_with(self.DEVICE_ID, expected)
+
+    def test_notify_device_availability__should_not_repeat_offline_alert(self, mock_repo, mock_notify):
+        mock_repo.return_value.__enter__.return_value.get_last_notified.return_value = 'offline'
+
+        notify_device_availability(self.DEVICE_ID, self.DEVICE_NAME, False)
+
+        mock_repo.return_value.__enter__.return_value.upsert_last_notified.assert_not_called()
+        mock_notify.assert_not_called()
+
+    def test_notify_device_availability__should_send_recovery_alert_after_offline_alert(self, mock_repo, mock_notify):
+        mock_repo.return_value.__enter__.return_value.get_last_notified.return_value = 'offline'
+
+        notify_device_availability(self.DEVICE_ID, self.DEVICE_NAME, True)
+
+        mock_repo.return_value.__enter__.return_value.upsert_last_notified.assert_called_with(self.DEVICE_ID, self.ALERT_KEY, 'online')
+        expected = {'title': 'Thermostat Back Online', 'body': 'Thermostat is reporting again.', 'tag': f'device-availability-{self.DEVICE_ID}', 'data': {'deviceId': self.DEVICE_ID}}
+        mock_notify.assert_called_with(self.DEVICE_ID, expected)
+
+    def test_notify_device_availability__should_not_send_recovery_when_never_offline(self, mock_repo, mock_notify):
+        mock_repo.return_value.__enter__.return_value.get_last_notified.return_value = None
+
+        notify_device_availability(self.DEVICE_ID, self.DEVICE_NAME, True)
+
+        mock_repo.return_value.__enter__.return_value.upsert_last_notified.assert_not_called()
+        mock_notify.assert_not_called()
+
+    def test_notify_device_availability__should_not_repeat_recovery_alert(self, mock_repo, mock_notify):
+        mock_repo.return_value.__enter__.return_value.get_last_notified.return_value = 'online'
+
+        notify_device_availability(self.DEVICE_ID, self.DEVICE_NAME, True)
+
+        mock_notify.assert_not_called()
