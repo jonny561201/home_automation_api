@@ -16,6 +16,7 @@ from svc.endpoints.scene_routes import SCENE_BLUEPRINT
 from svc.endpoints.sump_routes import SUMP_BLUEPRINT
 from svc.endpoints.thermostat_routes import THERMOSTAT_BLUEPRINT
 from svc.services.garage_event_service import GarageEventBroadcaster
+from svc.services.garage_status_service import start_open_door_watcher
 from svc.utilities.rabbitmq_client import initialize_queue
 from svc.utilities.mdns_utils import MdnsListener
 
@@ -28,6 +29,7 @@ def create_app():
     browser.start()
 
     GarageEventBroadcaster.get_instance().start()
+    start_open_door_watcher()
 
     app = Flask(__name__)
     CORS(app, origins=Settings.get_instance().allowed_origins)
