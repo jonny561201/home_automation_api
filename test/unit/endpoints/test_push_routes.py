@@ -3,7 +3,7 @@ import json
 from flask import Flask
 from mock import patch, ANY
 
-from svc.endpoints.push_routes import subscribe, unsubscribe, vapid_key
+from svc.endpoints.push_routes import subscribe, unsubscribe, vapid_key, send_test_notification
 from test.unit.test_helpers import setup_request
 
 
@@ -98,3 +98,31 @@ class TestVapidKeyRoute:
         actual = vapid_key()
 
         assert actual.status_code == 200
+
+
+@patch('svc.endpoints.push_routes.push_notification_controller')
+class TestSendTestNotificationRoute:
+    FAKE_JWT_TOKEN = 'fakeJwtToken'
+    HEADERS = {'Authorization': FAKE_JWT_TOKEN}
+
+    def setup_method(self):
+        self.app = Flask(__name__)
+        self.ctx = setup_request(self.app, headers=self.HEADERS)
+
+    def teardown_method(self):
+        self.ctx.pop()
+
+    def test_send_test_notification__should_call_controller_with_bearer_token(self, mock_controller):
+        mock_controller.send_test_notification.return_value = {'subscriptions': 0, 'results': []}
+
+        send_test_notification()
+
+        mock_controller.send_test_notification.assert_called_with(self.FAKE_JWT_TOKEN)
+
+    def test_send_test_notification__should_return_results_as_json(self, mock_controller):
+        mock_controller.send_test_notification.return_value = {'subscriptions': 1, 'results': [{'endpoint': 'https://fcm', 'status': 201}]}
+
+        actual = send_test_notification()
+
+        assert actual.status_code == 200
+        assert json.loads(actual.data) == {'subscriptions': 1, 'results': [{'endpoint': 'https://fcm', 'status': 201}]}

@@ -27,3 +27,10 @@ def unsubscribe():
     bearer_token = request.headers.get('Authorization')
     push_notification_controller.unsubscribe_user(bearer_token, request.get_json())
     return Response(status=200, mimetype=Mime.JSON)
+
+
+@PUSH_BLUEPRINT.route('/test', methods=['POST'])
+def send_test_notification():
+    bearer_token = request.headers.get('Authorization')
+    response = push_notification_controller.send_test_notification(bearer_token)
+    return Response(json.dumps(response), status=200, mimetype=Mime.JSON)

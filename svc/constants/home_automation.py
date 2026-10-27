@@ -23,6 +23,10 @@ class Garage:
     STREAM_RECONNECT_SECONDS = 5
 
 
+class Push:
+    TTL_SECONDS = 43200
+
+
 class Monitor:
     CHECK_INTERVAL_SECONDS = 60
     OFFLINE_AFTER_SECONDS = 900

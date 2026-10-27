@@ -4,6 +4,7 @@ from svc.config.settings_state import Settings
 from svc.constants.home_automation import AuthClaims
 from svc.db.repositories.push_subscription_repository import PushSubscriptionRepository
 from svc.utilities.auth_utils import AuthClient
+from svc.utilities.push_notification_utils import send_push_to_subscriptions
 
 
 def subscribe_user(bearer_token, request_data):
@@ -27,6 +28,16 @@ def unsubscribe_user(bearer_token, request_data):
         raise BadRequest()
     with PushSubscriptionRepository() as database:
         database.delete_subscription(user_id, endpoint)
+
+
+def send_test_notification(bearer_token):
+    claims = AuthClient.get_instance().verify_jwt(bearer_token)
+    user_id = claims[AuthClaims.USER_ID]
+    with PushSubscriptionRepository() as database:
+        subscriptions = database.get_subscriptions_for_household(user_id)
+    payload = {'title': 'Test Notification', 'body': 'Push notifications are working.', 'tag': 'test-notification', 'url': '/'}
+    results = send_push_to_subscriptions(subscriptions, payload)
+    return {'subscriptions': len(subscriptions), 'results': results}
 
 
 def get_vapid_public_key():

@@ -5,7 +5,7 @@ from werkzeug.exceptions import BadRequest
 
 from svc.config.settings_state import Settings
 from svc.constants.home_automation import AuthClaims
-from svc.controllers.push_notification_controller import subscribe_user, unsubscribe_user, get_vapid_public_key
+from svc.controllers.push_notification_controller import subscribe_user, unsubscribe_user, get_vapid_public_key, send_test_notification
 
 
 @patch('svc.controllers.push_notification_controller.PushSubscriptionRepository')
@@ -113,3 +113,30 @@ class TestGetVapidPublicKey:
         actual = get_vapid_public_key()
 
         assert actual == {'publicKey': self.PUBLIC_KEY}
+
+
+@patch('svc.controllers.push_notification_controller.send_push_to_subscriptions')
+@patch('svc.controllers.push_notification_controller.PushSubscriptionRepository')
+@patch('svc.controllers.push_notification_controller.AuthClient')
+class TestSendTestNotification:
+    BEARER_TOKEN = 'fake-bearer-token'
+    USER_ID = 'fake_user_id'
+
+    def test_send_test_notification__should_send_to_users_subscriptions(self, mock_jwt, mock_db, mock_send):
+        mock_jwt.get_instance.return_value.verify_jwt.return_value = {AuthClaims.USER_ID: self.USER_ID}
+        subscriptions = ['sub-1']
+        mock_db.return_value.__enter__.return_value.get_subscriptions_for_household.return_value = subscriptions
+
+        send_test_notification(self.BEARER_TOKEN)
+
+        mock_db.return_value.__enter__.return_value.get_subscriptions_for_household.assert_called_with(self.USER_ID)
+        mock_send.assert_called_with(subscriptions, ANY)
+
+    def test_send_test_notification__should_return_subscription_count_and_results(self, mock_jwt, mock_db, mock_send):
+        mock_jwt.get_instance.return_value.verify_jwt.return_value = {AuthClaims.USER_ID: self.USER_ID}
+        mock_db.return_value.__enter__.return_value.get_subscriptions_for_household.return_value = ['sub-1']
+        mock_send.return_value = [{'endpoint': 'https://fcm', 'status': 201}]
+
+        actual = send_test_notification(self.BEARER_TOKEN)
+
+        assert actual == {'subscriptions': 1, 'results': [{'endpoint': 'https://fcm', 'status': 201}]}
