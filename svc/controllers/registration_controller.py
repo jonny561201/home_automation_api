@@ -31,10 +31,10 @@ def register_sump_pump(service_name: str, ip: str, port: int, max_nodes: int):
 
 def register_thermostat(service_name: str, ip: str, port: int):
     with DeviceRepository() as database:
-        existing_key = database.get_existing_api_key(service_name, 'thermostat')
-        body = {'api_key': existing_key} if existing_key != None else None
-        response = register_home_automation_device(ip, port, body)
-        device_id = database.upsert_discovered_device(service_name, ip, port, response['api_key'], 0, [], 'thermostat')
+        api_key = database.get_existing_api_key(service_name, 'thermostat')
+        if api_key == None:
+            api_key = register_home_automation_device(ip, port)['api_key']
+        device_id = database.upsert_discovered_device(service_name, ip, port, api_key, 0, [], 'thermostat')
         user_id = database.get_user_id_by_device(device_id)
     if user_id != None:
         hvac_schedule_service.publish_hvac_schedule(user_id)

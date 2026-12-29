@@ -124,14 +124,28 @@ class TestRegisterThermostat:
 
         register_thermostat(self.SERVICE_NAME, self.IP_ADDRESS, self.IP_PORT)
 
-        mock_api.assert_called_with(self.IP_ADDRESS, self.IP_PORT, None)
+        mock_api.assert_called_with(self.IP_ADDRESS, self.IP_PORT)
 
-    def test_register_thermostat__should_send_existing_api_key_when_present(self, mock_db, mock_api, mock_hvac):
+    def test_register_thermostat__should_not_call_register_when_existing_key(self, mock_db, mock_api, mock_hvac):
         self.__arrange(mock_db, mock_api, existing_key='persisted-key')
 
         register_thermostat(self.SERVICE_NAME, self.IP_ADDRESS, self.IP_PORT)
 
-        mock_api.assert_called_with(self.IP_ADDRESS, self.IP_PORT, {'api_key': 'persisted-key'})
+        mock_api.assert_not_called()
+
+    def test_register_thermostat__should_upsert_new_ip_with_existing_key(self, mock_db, mock_api, mock_hvac):
+        self.__arrange(mock_db, mock_api, existing_key='persisted-key')
+
+        register_thermostat(self.SERVICE_NAME, self.IP_ADDRESS, self.IP_PORT)
+
+        mock_db.return_value.__enter__.return_value.upsert_discovered_device.assert_called_with(self.SERVICE_NAME, self.IP_ADDRESS, self.IP_PORT, 'persisted-key', 0, [], 'thermostat')
+
+    def test_register_thermostat__should_publish_schedule_when_existing_key_and_owner(self, mock_db, mock_api, mock_hvac):
+        self.__arrange(mock_db, mock_api, existing_key='persisted-key', user_id=self.USER_ID)
+
+        register_thermostat(self.SERVICE_NAME, self.IP_ADDRESS, self.IP_PORT)
+
+        mock_hvac.publish_hvac_schedule.assert_called_once_with(self.USER_ID)
 
     def test_register_thermostat__should_upsert_discovered_device_as_thermostat(self, mock_db, mock_api, mock_hvac):
         self.__arrange(mock_db, mock_api)
