@@ -23,6 +23,18 @@ class MdnsListener(ServiceListener):
             self._browser = None
 
     def add_service(self, zc, type_, name):
+        try:
+            self.__register(zc, type_, name)
+        except Exception:
+            pass
+
+    def remove_service(self, zc, type_, name):
+        pass
+
+    def update_service(self, zc, type_, name):
+        pass
+
+    def __register(self, zc, type_, name):
         info = zc.get_service_info(type_, name)
         if info is None:
             return
@@ -41,9 +53,3 @@ class MdnsListener(ServiceListener):
             ip = info.parsed_addresses()[0]
             port = info.port
             register_thermostat(service_name, ip, port)
-
-    def remove_service(self, zc, type_, name):
-        pass
-
-    def update_service(self, zc, type_, name):
-        pass

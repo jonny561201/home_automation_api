@@ -3,7 +3,7 @@ import secrets
 from svc.config.settings_state import Settings
 from svc.db.repositories.device_repository import DeviceRepository
 from svc.services import hvac_schedule_service
-from svc.utilities.api_utils import register_home_automation_device, get_host_ip
+from svc.utilities.api_utils import register_home_automation_device, get_host_ip, get_all_garage_doors_status, get_thermostat_status
 
 
 def register_garage_door(service_name: str, ip: str, port: int, max_nodes: int):
@@ -14,6 +14,8 @@ def register_garage_door(service_name: str, ip: str, port: int, max_nodes: int):
             response = register_home_automation_device(ip, port)
             api_key = response['api_key']
             nodes = response.get('nodes', [])
+        else:
+            get_all_garage_doors_status(api_key, f'http://{ip}:{port}')
         database.upsert_discovered_device(service_name, ip, port, api_key, max_nodes, nodes, 'garage_door')
 
 
@@ -34,6 +36,8 @@ def register_thermostat(service_name: str, ip: str, port: int):
         api_key = database.get_existing_api_key(service_name, 'thermostat')
         if api_key == None:
             api_key = register_home_automation_device(ip, port)['api_key']
+        else:
+            get_thermostat_status(api_key, f'http://{ip}:{port}')
         device_id = database.upsert_discovered_device(service_name, ip, port, api_key, 0, [], 'thermostat')
         user_id = database.get_user_id_by_device(device_id)
     if user_id != None:
