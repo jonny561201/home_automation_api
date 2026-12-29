@@ -25,15 +25,20 @@ class TestRegisterGarageDoor:
         mock_api.return_value = {'api_key': 'key'}
         register_garage_door(self.SERVICE_NAME, self.IP_ADDRESS, self.IP_PORT, self.MAX_NODES)
 
-        mock_api.assert_called_with(self.IP_ADDRESS, self.IP_PORT, None)
+        mock_api.assert_called_with(self.IP_ADDRESS, self.IP_PORT)
 
-    def test_register_garage_door__should_send_existing_api_key_in_body_when_present(self, mock_db, mock_api):
-        existing_key = 'persisted-key'
-        mock_db.return_value.__enter__.return_value.get_existing_api_key.return_value = existing_key
-        mock_api.return_value = {'api_key': 'whatever'}
+    def test_register_garage_door__should_not_call_register_when_existing_key(self, mock_db, mock_api):
+        mock_db.return_value.__enter__.return_value.get_existing_api_key.return_value = 'persisted-key'
         register_garage_door(self.SERVICE_NAME, self.IP_ADDRESS, self.IP_PORT, self.MAX_NODES)
 
-        mock_api.assert_called_with(self.IP_ADDRESS, self.IP_PORT, {'api_key': existing_key})
+        mock_api.assert_not_called()
+
+    def test_register_garage_door__should_upsert_new_ip_with_existing_key(self, mock_db, mock_api):
+        existing_key = 'persisted-key'
+        mock_db.return_value.__enter__.return_value.get_existing_api_key.return_value = existing_key
+        register_garage_door(self.SERVICE_NAME, self.IP_ADDRESS, self.IP_PORT, self.MAX_NODES)
+
+        mock_db.return_value.__enter__.return_value.upsert_discovered_device.assert_called_with(self.SERVICE_NAME, self.IP_ADDRESS, self.IP_PORT, existing_key, self.MAX_NODES, [], 'garage_door')
 
 
 @patch('svc.controllers.registration_controller.Settings')
