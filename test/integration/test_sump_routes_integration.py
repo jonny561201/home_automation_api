@@ -5,6 +5,7 @@ from datetime import datetime
 from sqlalchemy import select, delete
 
 from test.integration.integration_helpers import mock_jwks_token
+from svc.constants.home_automation import Roles
 from svc.db.models.user_information_model import UserInformation, DailySumpPumpLevel, AverageSumpPumpLevel, \
     UserPreference, DeviceType, Devices, DeviceAlertState
 from svc.db.repositories.database_base import DatabaseBase
@@ -82,3 +83,24 @@ class TestSumpRoutes:
             sump_level = database.session.execute(select(DailySumpPumpLevel).where(DailySumpPumpLevel.device_id == self.DEVICE_ID, DailySumpPumpLevel.distance == depth)).scalars().first()
             assert float(sump_level.distance) == depth
             assert str(sump_level.device_id) == self.DEVICE_ID
+
+    def test_get_current_sump_level__should_return_forbidden_without_sump_role(self):
+        headers = {'Authorization': f'Bearer {mock_jwks_token(self.USER_ID, [Roles.GARAGE_DOOR])}'}
+
+        actual = self.TEST_CLIENT.get('sumpPump/depth', headers=headers)
+
+        assert actual.status_code == 403
+
+    def test_get_sump_depth_history__should_return_forbidden_without_sump_role(self):
+        headers = {'Authorization': f'Bearer {mock_jwks_token(self.USER_ID, [])}'}
+
+        actual = self.TEST_CLIENT.get('sumpPump/depth/history', headers=headers)
+
+        assert actual.status_code == 403
+
+    def test_get_sump_daily_averages__should_return_forbidden_without_sump_role(self):
+        headers = {'Authorization': f'Bearer {mock_jwks_token(self.USER_ID, [])}'}
+
+        actual = self.TEST_CLIENT.get('sumpPump/depth/daily', headers=headers)
+
+        assert actual.status_code == 403
