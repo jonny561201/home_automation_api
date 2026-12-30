@@ -4,6 +4,7 @@ import uuid
 from sqlalchemy import delete
 
 from test.integration.integration_helpers import mock_jwks_token
+from svc.constants.home_automation import Roles
 from svc.db.models.user_information_model import Scenes, SceneDetails, UserInformation
 from svc.db.repositories.database_base import DatabaseBase
 from svc.manager import create_app
@@ -57,3 +58,17 @@ class TestSceneRoutes:
         actual = self.TEST_CLIENT.delete(f'scenes/{self.SCENE_ID}')
 
         assert actual.status_code == 401
+
+    def test_get_scenes_by_user__should_return_forbidden_without_lighting_role(self):
+        headers = {'Authorization': f'Bearer {mock_jwks_token(self.USER_ID, [Roles.THERMOSTAT])}'}
+
+        actual = self.TEST_CLIENT.get('scenes/list', headers=headers)
+
+        assert actual.status_code == 403
+
+    def test_delete_scene_by_user__should_return_forbidden_without_lighting_role(self):
+        headers = {'Authorization': f'Bearer {mock_jwks_token(self.USER_ID, [])}'}
+
+        actual = self.TEST_CLIENT.delete(f'scenes/{self.SCENE_ID}', headers=headers)
+
+        assert actual.status_code == 403

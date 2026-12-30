@@ -4,6 +4,7 @@ import uuid
 from mock import patch
 
 from test.integration.integration_helpers import mock_jwks_token
+from svc.constants.home_automation import Roles
 from svc.manager import create_app
 
 
@@ -55,3 +56,17 @@ class TestLightRoutesIntegration:
         actual = self.TEST_CLIENT.post('lights/group/light', headers=self.HEADER, data=post_body)
 
         assert actual.status_code == 200
+
+    def test_get_all_assigned_lights__should_return_forbidden_without_lighting_role(self):
+        headers = {'Authorization': mock_jwks_token(self.USER_ID, [Roles.GARAGE_DOOR])}
+
+        actual = self.TEST_CLIENT.get('lights/groups', headers=headers)
+
+        assert actual.status_code == 403
+
+    def test_set_assigned_light_group__should_return_forbidden_without_lighting_role(self):
+        headers = {'Authorization': mock_jwks_token(self.USER_ID, []), 'Content-Type': 'application/json'}
+
+        actual = self.TEST_CLIENT.post('lights/group/state', data='{"on": "False", "brightness": 144, "groupId": 1}', headers=headers)
+
+        assert actual.status_code == 403
