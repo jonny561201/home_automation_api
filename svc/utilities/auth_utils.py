@@ -1,9 +1,10 @@
 import jwt
 from jwt import PyJWKClient
-from werkzeug.exceptions import Unauthorized
+from werkzeug.exceptions import Unauthorized, Forbidden
 
 from svc.config.settings_state import Settings
 from svc.config.singleton import Singleton
+from svc.constants.home_automation import AuthClaims
 
 
 @Singleton
@@ -28,3 +29,9 @@ class AuthClient:
             )
         except Exception:
             raise Unauthorized()
+
+    def verify_jwt_with_role(self, token: str, role: str):
+        claims = self.verify_jwt(token)
+        if role not in claims.get(AuthClaims.ROLES, []):
+            raise Forbidden()
+        return claims

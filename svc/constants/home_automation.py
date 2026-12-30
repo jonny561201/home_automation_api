@@ -43,6 +43,13 @@ class AuthClaims:
     AUTH0_ID = 'sub'
 
 
+class Roles:
+    GARAGE_DOOR = 'garage_door'
+    THERMOSTAT = 'thermostat'
+    LIGHTING = 'lighting'
+    SUMP_PUMP = 'sump_pump'
+
+
 class Automation:
     HVAC = Hvac
     GARAGE = Garage

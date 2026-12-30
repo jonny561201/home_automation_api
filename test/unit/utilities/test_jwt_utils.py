@@ -1,9 +1,10 @@
 import pytest
 from jwt import DecodeError, ExpiredSignatureError, InvalidSignatureError
 from mock import patch
-from werkzeug.exceptions import Unauthorized
+from werkzeug.exceptions import Unauthorized, Forbidden
 
 from svc.config.settings_state import Settings
+from svc.constants.home_automation import AuthClaims, Roles
 from svc.utilities.auth_utils import AuthClient
 
 
@@ -88,3 +89,41 @@ class TestAuthClient:
 
         with pytest.raises(Unauthorized):
             client.verify_jwt(self.TOKEN)
+
+
+@patch.object(AuthClient._decorated, 'verify_jwt')
+class TestVerifyJwtWithRole:
+    TOKEN = 'IM_A_FAKE_TOKEN'
+
+    def test_verify_jwt_with_role__should_return_claims_when_role_present(self, mock_verify):
+        claims = {AuthClaims.ROLES: [Roles.GARAGE_DOOR, Roles.LIGHTING]}
+        mock_verify.return_value = claims
+
+        actual = AuthClient._decorated().verify_jwt_with_role(self.TOKEN, Roles.GARAGE_DOOR)
+
+        assert actual == claims
+
+    def test_verify_jwt_with_role__should_verify_token(self, mock_verify):
+        mock_verify.return_value = {AuthClaims.ROLES: [Roles.GARAGE_DOOR]}
+
+        AuthClient._decorated().verify_jwt_with_role(self.TOKEN, Roles.GARAGE_DOOR)
+
+        mock_verify.assert_called_once_with(self.TOKEN)
+
+    def test_verify_jwt_with_role__should_raise_forbidden_when_role_missing(self, mock_verify):
+        mock_verify.return_value = {AuthClaims.ROLES: [Roles.LIGHTING]}
+
+        with pytest.raises(Forbidden):
+            AuthClient._decorated().verify_jwt_with_role(self.TOKEN, Roles.GARAGE_DOOR)
+
+    def test_verify_jwt_with_role__should_raise_forbidden_when_roles_claim_missing(self, mock_verify):
+        mock_verify.return_value = {}
+
+        with pytest.raises(Forbidden):
+            AuthClient._decorated().verify_jwt_with_role(self.TOKEN, Roles.GARAGE_DOOR)
+
+    def test_verify_jwt_with_role__should_propagate_unauthorized(self, mock_verify):
+        mock_verify.side_effect = Unauthorized()
+
+        with pytest.raises(Unauthorized):
+            AuthClient._decorated().verify_jwt_with_role(self.TOKEN, Roles.GARAGE_DOOR)
