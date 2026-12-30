@@ -64,3 +64,23 @@ class TestMdnsListener:
         mock_garage.side_effect = Exception('device unreachable')
 
         self.listener.add_service(self.zc, self.TYPE, self.NAME)
+
+    def test_update_service__should_register_garage_door_at_new_address(self, mock_garage, mock_sump, mock_thermostat):
+        self.__arrange('garage-door', {b'max_nodes': b'2'})
+
+        self.listener.update_service(self.zc, self.TYPE, self.NAME)
+
+        mock_garage.assert_called_once_with('garage-door', self.IP_ADDRESS, self.PORT, 2)
+
+    def test_update_service__should_register_thermostat_at_new_address(self, mock_garage, mock_sump, mock_thermostat):
+        self.__arrange('thermostat')
+
+        self.listener.update_service(self.zc, self.TYPE, self.NAME)
+
+        mock_thermostat.assert_called_once_with('thermostat', self.IP_ADDRESS, self.PORT)
+
+    def test_update_service__should_swallow_registration_failure(self, mock_garage, mock_sump, mock_thermostat):
+        self.__arrange('thermostat')
+        mock_thermostat.side_effect = Exception('verification failed')
+
+        self.listener.update_service(self.zc, self.TYPE, self.NAME)

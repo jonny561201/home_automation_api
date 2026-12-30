@@ -32,7 +32,7 @@ class MdnsListener(ServiceListener):
         pass
 
     def update_service(self, zc, type_, name):
-        pass
+        self.add_service(zc, type_, name)
 
     def __register(self, zc, type_, name):
         info = zc.get_service_info(type_, name)
