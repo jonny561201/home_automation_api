@@ -21,8 +21,13 @@ class DatabaseBase:
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        self.session.commit()
-        self.session.remove()
+        try:
+            if exc_type is None:
+                self.session.commit()
+            else:
+                self.session.rollback()
+        finally:
+            self.session.remove()
 
     @staticmethod
     def _validate_property(record):
