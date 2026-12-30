@@ -5,7 +5,7 @@ import pytest
 from mock import patch, ANY
 from werkzeug.exceptions import NotFound
 
-from svc.constants.home_automation import AuthClaims
+from svc.constants.home_automation import AuthClaims, Roles
 from svc.constants.home_automation import Automation
 from svc.controllers.thermostat_controller import get_user_temp, set_user_temperature, get_user_forecast, get_user_extended_forecast
 from svc.models.app import Preference, Task, Tasks
@@ -34,7 +34,7 @@ class TestThermostatTempController:
         self.STATUS = {'currentTemp': 20.0, 'desiredTemp': 21.0, 'mode': Automation.HVAC.MODE.HEATING}
 
     def __arrange(self, mock_jwt, mock_db, mock_tasks, mock_device, mock_api):
-        mock_jwt.get_instance.return_value.verify_jwt.return_value = self.CLAIMS
+        mock_jwt.get_instance.return_value.verify_jwt_with_role.return_value = self.CLAIMS
         mock_db.return_value.__enter__.return_value.get_preferences_by_user.return_value = self.PREFERENCE
         mock_tasks.return_value.__enter__.return_value.get_schedule_tasks_by_user.return_value = self.TASKS
         mock_device.return_value.__enter__.return_value.get_device_info.return_value = self.DEVICE_INFO
@@ -45,7 +45,7 @@ class TestThermostatTempController:
 
         get_user_temp(self.JWT_TOKEN, self.TIMEZONE_HEADER)
 
-        mock_jwt.get_instance.return_value.verify_jwt.assert_called_with(self.JWT_TOKEN)
+        mock_jwt.get_instance.return_value.verify_jwt_with_role.assert_called_with(self.JWT_TOKEN, Roles.THERMOSTAT)
 
     def test_get_user_temp__should_call_get_preferences_by_user(self, mock_jwt, mock_db, mock_tasks, mock_device, mock_api, mock_service):
         self.__arrange(mock_jwt, mock_db, mock_tasks, mock_device, mock_api)
@@ -215,7 +215,7 @@ class TestThermostatSetController:
     def test_set_user_temperature__should_call_is_jwt_valid(self, mock_jwt, mock_convert, mock_publish):
         set_user_temperature(self.BEARER_TOKEN, self.REQUEST)
 
-        mock_jwt.get_instance.return_value.verify_jwt.assert_called_with(self.BEARER_TOKEN)
+        mock_jwt.get_instance.return_value.verify_jwt_with_role.assert_called_with(self.BEARER_TOKEN, Roles.THERMOSTAT)
 
     def test_set_user_temperature__should_convert_fahrenheit_to_celsius(self, mock_jwt, mock_convert, mock_publish):
         request = {'mode': Automation.HVAC.MODE.COOLING, 'isFahrenheit': True, 'desiredTemp': self.DESIRED_FAHRENHEIT_TEMP}

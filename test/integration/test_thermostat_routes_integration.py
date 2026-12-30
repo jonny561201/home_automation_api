@@ -6,7 +6,7 @@ from requests import Response
 from sqlalchemy import delete
 
 from test.integration.integration_helpers import mock_jwks_token
-from svc.constants.home_automation import Automation
+from svc.constants.home_automation import Automation, Roles
 from svc.db.models.user_information_model import UserInformation, UserPreference
 from svc.db.repositories.database_base import DatabaseBase
 from svc.models.devices import DeviceInfo
@@ -85,6 +85,32 @@ class TestThermostatRoutesIntegration:
         assert json_actual['minTemp'] == min_temp
         assert json_actual['maxTemp'] == max_temp
         assert json_actual['temp'] == temp
+
+    def test_get_temperature__should_return_forbidden_without_thermostat_role(self):
+        headers = {'Authorization': mock_jwks_token(self.USER_ID, [Roles.GARAGE_DOOR])}
+
+        actual = self.TEST_CLIENT.get('thermostat/temperature', headers=headers)
+
+        assert actual.status_code == 403
+
+    def test_set_temperature__should_return_forbidden_without_thermostat_role(self):
+        headers = {'Authorization': mock_jwks_token(self.USER_ID, []), 'Content-Type': 'application/json'}
+        request = {'desiredTemp': 23.7, 'mode': Automation.HVAC.MODE.HEATING, 'isFahrenheit': True}
+
+        actual = self.TEST_CLIENT.post('thermostat/temperature/desired', data=json.dumps(request), headers=headers)
+
+        assert actual.status_code == 403
+
+    @patch('svc.utilities.api_utils.requests')
+    def test_get_forecast_data__should_not_require_thermostat_role(self, mock_request):
+        headers = {'Authorization': mock_jwks_token(self.USER_ID, [])}
+        first = self._create_response(content={'results': [{'latitude': 23.232, 'longitude': -93.232}]})
+        second = self._create_response(content={'daily': {'temperature_2m_min': [22.0], 'temperature_2m_max': [27.3]}, 'current_weather': {'temperature': 13.3}})
+        mock_request.get.side_effect = [first, second]
+
+        actual = self.TEST_CLIENT.get('thermostat/forecast', headers=headers)
+
+        assert actual.status_code == 200
 
     @staticmethod
     def _create_response(status=200, content={}):

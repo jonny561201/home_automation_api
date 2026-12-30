@@ -1,7 +1,7 @@
 from svc.db.repositories.device_repository import DeviceRepository
 from svc.db.repositories.tasks_repository import TasksRepository
 from svc.db.repositories.user_repository import UserRepository
-from svc.constants.home_automation import Automation, AuthClaims
+from svc.constants.home_automation import Automation, AuthClaims, Roles
 from svc.services import thermostat_service
 from svc.utilities import api_utils
 from svc.utilities.conversion_utils import convert_to_celsius, convert_to_fahrenheit
@@ -11,7 +11,7 @@ from svc.utilities.timezone_utils import resolve_timezone
 
 
 def get_user_temp(bearer_token, timezone_header=None):
-    claims = AuthClient.get_instance().verify_jwt(bearer_token)
+    claims = AuthClient.get_instance().verify_jwt_with_role(bearer_token, Roles.THERMOSTAT)
     user_id = claims[AuthClaims.USER_ID]
     with UserRepository() as database:
         preference = database.get_preferences_by_user(user_id)
@@ -45,7 +45,7 @@ def get_user_extended_forecast(bearer_token, timezone_header=None):
 
 
 def set_user_temperature(bearer_token, request_data):
-    AuthClient.get_instance().verify_jwt(bearer_token)
+    AuthClient.get_instance().verify_jwt_with_role(bearer_token, Roles.THERMOSTAT)
     temp = convert_to_celsius(request_data['desiredTemp']) if request_data['isFahrenheit'] else request_data['desiredTemp']
     mode = request_data['mode']
     publish(Automation.HVAC.QUEUE, {'action': 'set', 'desiredTemp': temp, 'mode': mode})
