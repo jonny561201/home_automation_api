@@ -18,7 +18,7 @@ def get_host_ip():
 def get_city_coordinates(city, state=None):
     args = {'name': city, 'count': 1, 'country': 'US', 'admin1': state}
     base_url = Settings.get_instance().BaseUrls.weather
-    response = requests.get(f'https://geocoding-{base_url}/search', params=args)
+    response = requests.get(f'https://geocoding-{base_url}/search', params=args, timeout=5)
     __validate_response(response)
     return response.json()
 
@@ -31,7 +31,7 @@ def get_census_reverse_geocode(latitude, longitude):
         'vintage': 'Current_Current',
         'format': 'json',
     }
-    response = requests.get('https://geocoding.geo.census.gov/geocoder/geographies/coordinates', params=args, timeout=10)
+    response = requests.get('https://geocoding.geo.census.gov/geocoder/geographies/coordinates', params=args, timeout=5)
     __validate_response(response)
     return response.json()
 
@@ -47,7 +47,7 @@ def get_forecast_by_coords(lat, lon, unit):
         'timezone': 'auto'
     }
     base_url = Settings.get_instance().BaseUrls.weather
-    response = requests.get(f'https://{base_url}/forecast', params=args)
+    response = requests.get(f'https://{base_url}/forecast', params=args, timeout=5)
     __validate_response(response)
     return response.json()
 
@@ -62,7 +62,7 @@ def get_extended_forecast_by_coords(lat, lon, unit, days):
         'timezone': 'auto'
     }
     base_url = Settings.get_instance().BaseUrls.weather
-    response = requests.get(f'https://{base_url}/forecast', params=args)
+    response = requests.get(f'https://{base_url}/forecast', params=args, timeout=5)
     __validate_response(response)
     return response.json()
 
@@ -127,7 +127,7 @@ def register_home_automation_device(ip, port, body=None):
 def get_light_groups(api_key):
     base_url = Settings.get_instance().BaseUrls.lights
     try:
-        response = requests.get(f'{base_url}/groups', headers={'LightApiKey': api_key}, timeout=10)
+        response = requests.get(f'{base_url}/groups', headers={'LightApiKey': api_key}, timeout=5)
     except Exception:
         raise FailedDependency()
     __validate_response(response)
@@ -142,7 +142,7 @@ def set_light_groups(api_key, group_id, on, brightness):
         request['brightness'] = brightness
 
     try:
-        response = requests.post(f'{base_url}/group/state', json=request, headers={'LightApiKey': api_key}, timeout=10)
+        response = requests.post(f'{base_url}/group/state', json=request, headers={'LightApiKey': api_key}, timeout=5)
     except Exception:
         raise FailedDependency()
     __validate_response(response)
@@ -153,7 +153,7 @@ def set_light_state(api_key, light_id, brightness):
 
     request = {'lightId': light_id, 'on': False if brightness == 0 else True, 'brightness': brightness}
     try:
-        response = requests.post(f'{base_url}/light/state', json=request, headers={'LightApiKey': api_key}, timeout=10)
+        response = requests.post(f'{base_url}/light/state', json=request, headers={'LightApiKey': api_key}, timeout=5)
     except Exception:
         raise FailedDependency()
     __validate_response(response)
@@ -163,7 +163,7 @@ def get_unregistered_lights(api_key):
     base_url = Settings.get_instance().BaseUrls.lights
 
     try:
-        response = requests.get(f'{base_url}/unregistered', headers={'LightApiKey': api_key}, timeout=10)
+        response = requests.get(f'{base_url}/unregistered', headers={'LightApiKey': api_key}, timeout=5)
     except Exception:
         raise FailedDependency()
     __validate_response(response)
@@ -175,7 +175,7 @@ def assign_light_group(api_key, group_id, light_id, name, switch_type):
 
     request = {'name': name, 'groupId': group_id, 'lightId': light_id, 'switchTypeId': switch_type}
     try:
-        response = requests.post(f'{base_url}/group/assign', json=request, headers={'LightApiKey': api_key}, timeout=10)
+        response = requests.post(f'{base_url}/group/assign', json=request, headers={'LightApiKey': api_key}, timeout=5)
     except Exception:
         raise FailedDependency()
     __validate_response(response)
@@ -192,7 +192,7 @@ def exchange_auth0_code(code, code_verifier, redirect_uri):
         'code_verifier': code_verifier,
         'redirect_uri': redirect_uri,
     }
-    response = requests.post(f'https://{authority.domain}/oauth/token', json=request)
+    response = requests.post(f'https://{authority.domain}/oauth/token', json=request, timeout=5)
     __validate_response(response)
 
     return response.json()
@@ -209,7 +209,7 @@ def create_auth0_user(email):
         'connection': 'Username-Password-Authentication',
     }
     headers = {'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'}
-    response = requests.post(f'https://{authority.domain}/api/v2/users', json=request, headers=headers)
+    response = requests.post(f'https://{authority.domain}/api/v2/users', json=request, headers=headers, timeout=5)
     __validate_response(response)
     return response.json()['user_id']
 
@@ -219,7 +219,7 @@ def assign_auth0_roles(auth0_id, role_ids):
     authority = Settings.get_instance().Authority
     headers = {'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'}
     request = {'roles': role_ids}
-    response = requests.post(f'https://{authority.domain}/api/v2/users/{auth0_id}/roles', json=request, headers=headers)
+    response = requests.post(f'https://{authority.domain}/api/v2/users/{auth0_id}/roles', json=request, headers=headers, timeout=5)
     __validate_response(response)
 
 
@@ -230,7 +230,7 @@ def send_auth0_password_reset(email):
         'email': email,
         'connection': 'Username-Password-Authentication',
     }
-    response = requests.post(f'https://{authority.domain}/dbconnections/change_password', json=request)
+    response = requests.post(f'https://{authority.domain}/dbconnections/change_password', json=request, timeout=5)
     __validate_response(response)
 
 
@@ -242,7 +242,7 @@ def __get_management_token():
         'client_secret': authority.client_secret,
         'audience': f'https://{authority.domain}/api/v2/',
     }
-    response = requests.post(f'https://{authority.domain}/oauth/token', json=request)
+    response = requests.post(f'https://{authority.domain}/oauth/token', json=request, timeout=5)
     __validate_response(response)
     return response.json()['access_token']
 

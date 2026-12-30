@@ -39,7 +39,7 @@ class TestWeatherApiRequests:
 
         get_city_coordinates(self.CITY)
 
-        mock_requests.get.assert_called_with(f'https://geocoding-{self.URL}/search', params=self.WEATHER_PARAMS)
+        mock_requests.get.assert_called_with(f'https://geocoding-{self.URL}/search', params=self.WEATHER_PARAMS, timeout=5)
 
     def test_get_city_coordinates__should_use_provided_city_location_in_url(self, mock_requests):
         self.RESPONSE._content = json.dumps(self.RESPONSE_CONTENT).encode('UTF-8')
@@ -47,7 +47,7 @@ class TestWeatherApiRequests:
 
         get_city_coordinates(self.WEATHER_PARAMS['name'])
 
-        mock_requests.get.assert_called_with(f'https://geocoding-{self.URL}/search', params=self.WEATHER_PARAMS)
+        mock_requests.get.assert_called_with(f'https://geocoding-{self.URL}/search', params=self.WEATHER_PARAMS, timeout=5)
 
     def test_get_city_coordinates__should_return_status_code_and_content(self, mock_requests):
         expected_content = json.dumps(self.RESPONSE_CONTENT).encode('UTF-8')
@@ -69,7 +69,7 @@ class TestWeatherApiRequests:
         mock_requests.get.return_value = self.RESPONSE
         get_forecast_by_coords(self.COORDS['lat'], self.COORDS['lon'], self.UNIT_PREFERENCE)
 
-        mock_requests.get.assert_called_with(f'https://{self.URL}/forecast', params=self.FORECAST_PARAMS)
+        mock_requests.get.assert_called_with(f'https://{self.URL}/forecast', params=self.FORECAST_PARAMS, timeout=5)
 
     def test_get_forecast_by_coords__should_return_the_response_content(self, mock_requests):
         content = {'doesntMatter': 'dumb'}
@@ -123,7 +123,7 @@ class TestExtendedForecastApiRequest:
     def test_get_extended_forecast_by_coords__should_call_requests_get_with_url_and_params(self, mock_requests):
         mock_requests.get.return_value = self.RESPONSE
         get_extended_forecast_by_coords(self.LATITUDE, self.LONGITUDE, self.UNIT, self.DAYS)
-        mock_requests.get.assert_called_with(f'https://{self.URL}/forecast', params=self.PARAMS)
+        mock_requests.get.assert_called_with(f'https://{self.URL}/forecast', params=self.PARAMS, timeout=5)
 
     def test_get_extended_forecast_by_coords__should_return_response_json(self, mock_requests):
         mock_requests.get.return_value = self.RESPONSE
@@ -165,7 +165,7 @@ class TestCensusReverseGeocode:
     def test_get_census_reverse_geocode__should_call_requests_get_with_url_and_params(self, mock_requests):
         mock_requests.get.return_value = self.RESPONSE
         get_census_reverse_geocode(self.LATITUDE, self.LONGITUDE)
-        mock_requests.get.assert_called_with(self.URL, params=self.PARAMS, timeout=10)
+        mock_requests.get.assert_called_with(self.URL, params=self.PARAMS, timeout=5)
 
     def test_get_census_reverse_geocode__should_return_response_json(self, mock_requests):
         mock_requests.get.return_value = self.RESPONSE
@@ -243,7 +243,7 @@ class TestLightApiRequests:
         mock_requests.get.return_value = self.__create_response()
         get_light_groups(self.API_KEY)
 
-        mock_requests.get.assert_called_with(expected_url, headers={'LightApiKey': self.API_KEY}, timeout=10)
+        mock_requests.get.assert_called_with(expected_url, headers={'LightApiKey': self.API_KEY}, timeout=5)
 
     def test_get_light_groups__should_raise_failed_dependency_when_response_500(self, mock_requests):
         mock_requests.get.return_value = self.__create_response(status=500)
@@ -285,7 +285,7 @@ class TestLightApiRequests:
         expected_url = f'{self.BASE_URL}/group/state'
         set_light_groups(self.API_KEY, group_id, True, 132)
 
-        mock_requests.post.assert_called_with(expected_url, json=ANY, headers={'LightApiKey': self.API_KEY}, timeout=10)
+        mock_requests.post.assert_called_with(expected_url, json=ANY, headers={'LightApiKey': self.API_KEY}, timeout=5)
 
     def test_set_light_groups__should_call_state_with_on_off_set(self, mock_requests):
         brightness = 222
@@ -294,7 +294,7 @@ class TestLightApiRequests:
         set_light_groups(self.API_KEY, group_id, True, brightness)
 
         expected_request = {'groupId': group_id, 'on': True, 'brightness': brightness}
-        mock_requests.post.assert_called_with(ANY, json=expected_request, headers={'LightApiKey': self.API_KEY}, timeout=10)
+        mock_requests.post.assert_called_with(ANY, json=expected_request, headers={'LightApiKey': self.API_KEY}, timeout=5)
 
     def test_set_light_groups__should_call_state_with_on_to_false_when_brightness_zero(self, mock_requests):
         mock_requests.post.return_value = self.__create_response()
@@ -302,7 +302,7 @@ class TestLightApiRequests:
         set_light_groups(self.API_KEY, group_id, True, 0)
 
         expected_request = {'groupId': group_id, 'on': False}
-        mock_requests.post.assert_called_with(ANY, json=expected_request, headers={'LightApiKey': self.API_KEY}, timeout=10)
+        mock_requests.post.assert_called_with(ANY, json=expected_request, headers={'LightApiKey': self.API_KEY}, timeout=5)
 
     def test_set_light_groups__should_call_state_with_dimmer_value(self, mock_requests):
         brightness = 233
@@ -311,7 +311,7 @@ class TestLightApiRequests:
         set_light_groups(self.API_KEY, group_id, True, brightness)
 
         expected_request = {'groupId': group_id, 'on': True, 'brightness': brightness}
-        mock_requests.post.assert_called_with(ANY, json=expected_request, headers={'LightApiKey': self.API_KEY}, timeout=10)
+        mock_requests.post.assert_called_with(ANY, json=expected_request, headers={'LightApiKey': self.API_KEY}, timeout=5)
 
     def test_set_light_groups__should_call_state_with_on_set_true_if_dimmer_value(self, mock_requests):
         brightness = 155
@@ -320,7 +320,7 @@ class TestLightApiRequests:
         set_light_groups(self.API_KEY, group_id, True, brightness)
 
         expected_request = {'groupId': group_id, 'on': True, 'brightness': brightness}
-        mock_requests.post.assert_called_with(ANY, json=expected_request, headers={'LightApiKey': self.API_KEY}, timeout=10)
+        mock_requests.post.assert_called_with(ANY, json=expected_request, headers={'LightApiKey': self.API_KEY}, timeout=5)
 
     def test_set_light_groups__should_raise_failed_dependency_when_returns_failure(self, mock_requests):
         brightness = 155
@@ -334,7 +334,7 @@ class TestLightApiRequests:
         set_light_groups(self.API_KEY, group_id, False, None)
         expected = {'groupId': group_id, 'on': False}
 
-        mock_requests.post.assert_called_with(ANY, json=expected, headers={'LightApiKey': self.API_KEY}, timeout=10)
+        mock_requests.post.assert_called_with(ANY, json=expected, headers={'LightApiKey': self.API_KEY}, timeout=5)
 
     def test_set_light_state__should_make_call_to_api(self, mock_requests):
         light_id = '7'
@@ -342,7 +342,7 @@ class TestLightApiRequests:
         mock_requests.post.return_value = self.__create_response()
         set_light_state(self.API_KEY, light_id, None)
 
-        mock_requests.post.assert_called_with(expected_url, json=ANY, headers={'LightApiKey': self.API_KEY}, timeout=10)
+        mock_requests.post.assert_called_with(expected_url, json=ANY, headers={'LightApiKey': self.API_KEY}, timeout=5)
 
     def test_set_light_state__should_submit_data_to_requested_url(self, mock_requests):
         light_id = '9'
@@ -351,7 +351,7 @@ class TestLightApiRequests:
         mock_requests.post.return_value = self.__create_response()
         set_light_state(self.API_KEY, light_id, brightness)
 
-        mock_requests.post.assert_called_with(ANY, json=expected_data, headers={'LightApiKey': self.API_KEY}, timeout=10)
+        mock_requests.post.assert_called_with(ANY, json=expected_data, headers={'LightApiKey': self.API_KEY}, timeout=5)
 
     def test_set_light_state__should_set_light_on_state_to_false_when_brightness_zero(self, mock_requests):
         light_id = '9'
@@ -360,7 +360,7 @@ class TestLightApiRequests:
         mock_requests.post.return_value = self.__create_response()
         set_light_state(self.API_KEY, light_id, brightness)
 
-        mock_requests.post.assert_called_with(ANY, json=expected_data, headers={'LightApiKey': self.API_KEY}, timeout=10)
+        mock_requests.post.assert_called_with(ANY, json=expected_data, headers={'LightApiKey': self.API_KEY}, timeout=5)
 
     def test_set_light_state__should_raise_failed_dependency_when_exception(self, mock_requests):
         mock_requests.post.return_value = self.__create_response(400)
@@ -392,7 +392,7 @@ class TestLightApiRequests:
         assign_light_group(self.API_KEY, '2', '7', 'Lamp', 1)
 
         expected = {'name': 'Lamp', 'groupId': '2', 'lightId': '7', 'switchTypeId': 1}
-        mock_requests.post.assert_called_with(f'{self.BASE_URL}/group/assign', json=expected, headers={'LightApiKey': self.API_KEY}, timeout=10)
+        mock_requests.post.assert_called_with(f'{self.BASE_URL}/group/assign', json=expected, headers={'LightApiKey': self.API_KEY}, timeout=5)
 
     def test_assign_light_group__should_raise_failed_dependency_when_response_500(self, mock_requests):
         mock_requests.post.return_value = self.__create_response(status=500)
@@ -404,7 +404,7 @@ class TestLightApiRequests:
         expected_url = f'{self.BASE_URL}/groups'
         get_light_groups(self.API_KEY)
 
-        mock_requests.get.assert_called_with(expected_url, timeout=10, headers={'LightApiKey': self.API_KEY})
+        mock_requests.get.assert_called_with(expected_url, timeout=5, headers={'LightApiKey': self.API_KEY})
 
     def test_get_full_state__should_return_response_from_api(self, mock_requests):
         response_data = {'fakeResult': 'response'}
@@ -485,7 +485,7 @@ class TestAuth0Requests:
             'code_verifier': self.FAKE_VERIFIER,
             'redirect_uri': self.FAKE_REDIRECT,
         }
-        mock_requests.post.assert_called_with(f'https://{self.DOMAIN}/oauth/token', json=request)
+        mock_requests.post.assert_called_with(f'https://{self.DOMAIN}/oauth/token', json=request, timeout=5)
 
     def test_exchange_auth0_code__should_return_token_response(self, mock_requests):
         self.RESPONSE._content = json.dumps({'access_token': 'abc', 'refresh_token': 'xyz'}).encode()
@@ -512,7 +512,7 @@ class TestAuth0Requests:
         assign_auth0_roles(self.AUTH0_ID, self.ROLE_IDS)
 
         expected_headers = {'Authorization': f'Bearer {self.MANAGEMENT_TOKEN}', 'Content-Type': 'application/json'}
-        mock_requests.post.assert_called_with(f'https://{self.DOMAIN}/api/v2/users/{self.AUTH0_ID}/roles', json={'roles': self.ROLE_IDS}, headers=expected_headers)
+        mock_requests.post.assert_called_with(f'https://{self.DOMAIN}/api/v2/users/{self.AUTH0_ID}/roles', json={'roles': self.ROLE_IDS}, headers=expected_headers, timeout=5)
 
     def test_assign_auth0_roles__should_raise_unauthorized_on_401(self, mock_requests):
         self.ROLES_RESPONSE.status_code = 401
@@ -568,7 +568,7 @@ class TestCreateAuth0User:
             'connection': 'Username-Password-Authentication',
         }
         expected_headers = {'Authorization': f'Bearer {self.MANAGEMENT_TOKEN}', 'Content-Type': 'application/json'}
-        mock_requests.post.assert_called_with(f'https://{self.DOMAIN}/api/v2/users', json=expected_request, headers=expected_headers)
+        mock_requests.post.assert_called_with(f'https://{self.DOMAIN}/api/v2/users', json=expected_request, headers=expected_headers, timeout=5)
 
     def test_create_auth0_user__should_return_user_id(self, mock_requests, mock_password):
         mock_password.return_value = 'generated_pass'
@@ -627,7 +627,7 @@ class TestSendAuth0PasswordReset:
             'email': self.EMAIL,
             'connection': 'Username-Password-Authentication',
         }
-        mock_requests.post.assert_called_with(f'https://{self.DOMAIN}/dbconnections/change_password', json=expected_request)
+        mock_requests.post.assert_called_with(f'https://{self.DOMAIN}/dbconnections/change_password', json=expected_request, timeout=5)
 
     def test_send_auth0_password_reset__should_raise_unauthorized_on_401(self, mock_requests):
         self.RESPONSE.status_code = 401
