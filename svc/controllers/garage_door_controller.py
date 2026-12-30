@@ -2,7 +2,7 @@ import copy
 
 from werkzeug.exceptions import BadRequest
 
-from svc.constants.home_automation import Automation, AuthClaims, Garage
+from svc.constants.home_automation import Automation, AuthClaims, Garage, Roles
 from svc.db.repositories.device_repository import DeviceRepository
 from svc.db.repositories.user_repository import UserRepository
 from svc.models.garage import GarageState, GarageOverview
@@ -14,7 +14,7 @@ from svc.utilities.rabbitmq_client import publish
 
 
 def get_all_status(bearer_token):
-    claims = AuthClient.get_instance().verify_jwt(bearer_token)
+    claims = AuthClient.get_instance().verify_jwt_with_role(bearer_token, Roles.GARAGE_DOOR)
     user_id = claims[AuthClaims.USER_ID]
     info = __get_device_info()
     with UserRepository() as database:
@@ -25,7 +25,7 @@ def get_all_status(bearer_token):
 
 
 def stream_status(bearer_token):
-    claims = AuthClient.get_instance().verify_jwt(bearer_token)
+    claims = AuthClient.get_instance().verify_jwt_with_role(bearer_token, Roles.GARAGE_DOOR)
     user_id = claims[AuthClaims.USER_ID]
     info = __get_device_info()
     with UserRepository() as database:
@@ -34,7 +34,7 @@ def stream_status(bearer_token):
 
 
 def update_state(bearer_token, garage_id, request):
-    AuthClient.get_instance().verify_jwt(bearer_token)
+    AuthClient.get_instance().verify_jwt_with_role(bearer_token, Roles.GARAGE_DOOR)
     garage_open = request.get('garageDoorOpen')
     if garage_open is None:
         raise BadRequest('Field "garageDoorOpen" is required.')
@@ -45,14 +45,14 @@ def update_state(bearer_token, garage_id, request):
 
 
 def toggle_door(bearer_token, garage_id):
-    AuthClient.get_instance().verify_jwt(bearer_token)
+    AuthClient.get_instance().verify_jwt_with_role(bearer_token, Roles.GARAGE_DOOR)
     message = {'id': garage_id, 'action': 'toggle'}
 
     publish(Automation.GARAGE.QUEUE, message, Garage.MESSAGE_TTL_SECONDS)
 
 
 def schedule_close(bearer_token, garage_id):
-    claims = AuthClient.get_instance().verify_jwt(bearer_token)
+    claims = AuthClient.get_instance().verify_jwt_with_role(bearer_token, Roles.GARAGE_DOOR)
     user_id = claims[AuthClaims.USER_ID]
     with UserRepository() as database:
         preferences = database.get_preferences_by_user(user_id)
@@ -62,7 +62,7 @@ def schedule_close(bearer_token, garage_id):
 
 
 def cancel_scheduled_close(bearer_token, garage_id):
-    AuthClient.get_instance().verify_jwt(bearer_token)
+    AuthClient.get_instance().verify_jwt_with_role(bearer_token, Roles.GARAGE_DOOR)
     info = __get_device_info()
     api_utils.cancel_garage_schedule(info.api_key, info.base_url, garage_id)
 

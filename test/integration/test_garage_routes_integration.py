@@ -6,6 +6,7 @@ from mock import patch
 from requests import Response
 from sqlalchemy import delete, select
 
+from svc.constants.home_automation import Roles
 from svc.db.models.user_information_model import UserInformation, Devices, DeviceType, DeviceNodes
 from svc.db.repositories.database_base import DatabaseBase
 from svc.manager import create_app
@@ -79,3 +80,24 @@ class TestGarageDoorRoutesIntegration:
         actual = self.TEST_CLIENT.get(f'garageDoor/{self.GARAGE_ID}/toggle', headers=headers)
 
         assert actual.status_code == 401
+
+    def test_toggle_garage_door__should_return_forbidden_without_garage_role(self, mock_request):
+        headers = {'Authorization': mock_jwks_token(self.USER_ID, [Roles.LIGHTING])}
+
+        actual = self.TEST_CLIENT.get(f'garageDoor/{self.GARAGE_ID}/toggle', headers=headers)
+
+        assert actual.status_code == 403
+
+    def test_update_garage_door_state__should_return_forbidden_without_garage_role(self, mock_request):
+        headers = {'Authorization': mock_jwks_token(self.USER_ID, []), 'Content-Type': 'application/json'}
+
+        actual = self.TEST_CLIENT.post(f'garageDoor/{self.GARAGE_ID}/state', data=json.dumps({'garageDoorOpen': True}), headers=headers)
+
+        assert actual.status_code == 403
+
+    def test_get_all_status__should_return_forbidden_without_garage_role(self, mock_request):
+        headers = {'Authorization': mock_jwks_token(self.USER_ID, [Roles.THERMOSTAT])}
+
+        actual = self.TEST_CLIENT.get('garageDoor/status', headers=headers)
+
+        assert actual.status_code == 403
